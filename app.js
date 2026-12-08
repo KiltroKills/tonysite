@@ -210,7 +210,7 @@
   function load() {
     error.hidden = true;
     empty.hidden = true;
-    fetch('ads.json', { cache: 'no-store' })
+    fetch('ads.json?t=' + Date.now(), { cache: 'no-store' })
       .then(function (response) {
         if (!response.ok) throw new Error('HTTP ' + response.status);
         return response.json();
