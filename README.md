@@ -5,6 +5,7 @@ Every Fantasm video ad on one page, with a check button in the top left and a do
 Public URL: https://kiltrokills.github.io/tonysite/
 
 - `index.html`, `styles.css`, `app.js` render the wall and read `ads.json`.
+- `styles.css` and `app.js` carry a `?v=` query in `index.html` and `404.html`. Bump it when either file changes; GitHub Pages caches them and the query forces a fresh copy.
 - `media/` holds the MP4s; `thumbs/` holds the poster frames.
 - GitHub Pages publishes `main` on every push.
 
