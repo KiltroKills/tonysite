@@ -1,6 +1,6 @@
 # Fantasm ad library
 
-Every Fantasm video ad on one page, with a download button in the top right of each spot.
+Every Fantasm video ad on one page, with a check button in the top left and a download button in the top right of each spot. Check marks save in the browser.
 
 Public URL: https://kiltrokills.github.io/tonysite/
 

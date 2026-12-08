@@ -1,6 +1,6 @@
 /* Fantasm ad library: fetch the manifest, build the wall, keep only visible
-   videos decoding. Videos are the content; the only UI motion is a 100ms
-   opacity change on the download control, and it is switched off under
+   videos decoding. The check mark saves in this browser, keyed by ad id. The
+   only UI motion is a 100ms control transition, switched off under
    prefers-reduced-motion. */
 (function () {
   'use strict';
@@ -10,14 +10,22 @@
   var error = document.getElementById('error');
   var retry = document.getElementById('retry');
   var count = document.getElementById('ad-count');
+  var topbar = document.querySelector('.topbar');
+  var checkedStatus = document.getElementById('checked-status');
+  var checkedCount = document.getElementById('checked-count');
   var pauseBtn = document.getElementById('pause-all');
   var pauseLabel = pauseBtn.querySelector('.pause-label');
   var pauseIcon = pauseBtn.querySelector('svg');
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var STORAGE_KEY = 'fantasm-tonysite-checked-v1';
 
   var DOWNLOAD_ICON =
     '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
     '<path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>';
+
+  var CHECK_ICON =
+    '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M20 6 9 17l-5-5"/></svg>';
 
   var PAUSE_PATHS =
     '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>';
@@ -27,6 +35,37 @@
   var pausedAll = reduceMotion.matches;
   var ads = [];
   var tiles = new Map();
+  var checked = new Set();
+
+  try {
+    var saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || '[]');
+    if (Array.isArray(saved)) {
+      saved.forEach(function (id) {
+        if (typeof id === 'string') checked.add(id);
+      });
+    }
+  } catch (e) {
+    // Private mode or a disabled store: checks live for this page load only.
+  }
+
+  function saveChecked() {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(checked)));
+    } catch (e) {
+      // Nothing to save to; the in-memory state still works for this visit.
+    }
+  }
+
+  function updateCheckedStatus() {
+    var total = checked.size;
+    checkedStatus.hidden = total === 0;
+    checkedCount.textContent = String(total);
+    topbar.classList.toggle('has-checks', total > 0);
+  }
+
+  function checkLabel(ad, on) {
+    return (on ? 'Unmark ' : 'Mark ') + (ad.title || 'this ad') + (on ? '' : ' as checked');
+  }
 
   var io = new IntersectionObserver(
     function (entries) {
@@ -91,39 +130,26 @@
     }
   }
 
-  function makeMeta(ad) {
-    var meta = document.createElement('p');
-    meta.className = 'meta';
-    var parts = [];
-    if (ad.seconds) parts.push(Math.round(ad.seconds) + ' s');
-    if (ad.width && ad.height) parts.push(ad.width + ' × ' + ad.height);
-    if (ad.added) parts.push(dateLabel(ad.added));
-    if (!parts.length) {
-      meta.hidden = true;
-      return meta;
+  function toggleChecked(ad, article, button) {
+    if (checked.has(ad.id)) {
+      checked.delete(ad.id);
+    } else {
+      checked.add(ad.id);
     }
-    parts.forEach(function (text) {
-      var span = document.createElement('span');
-      span.textContent = text;
-      meta.append(span);
-    });
-    return meta;
-  }
-
-  function dateLabel(iso) {
-    var d = new Date(iso + 'T12:00:00');
-    if (isNaN(d.getTime())) return '';
-    return d.toLocaleDateString(undefined, {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric'
-    });
+    saveChecked();
+    var on = checked.has(ad.id);
+    article.classList.toggle('is-checked', on);
+    button.setAttribute('aria-pressed', on ? 'true' : 'false');
+    button.setAttribute('aria-label', checkLabel(ad, on));
+    button.title = on ? 'Checked' : 'Mark as checked';
+    updateCheckedStatus();
   }
 
   function make(ad) {
     var article = document.createElement('article');
     article.className = 'tile';
     article.dataset.id = ad.id;
+    article.setAttribute('aria-label', ad.title || 'Ad');
 
     var media = document.createElement('div');
     media.className = 'tile-media';
@@ -154,8 +180,22 @@
       }
     });
 
+    var on = checked.has(ad.id);
+    if (on) article.classList.add('is-checked');
+
+    var check = document.createElement('button');
+    check.type = 'button';
+    check.className = 'tile-control check';
+    check.innerHTML = CHECK_ICON;
+    check.setAttribute('aria-pressed', on ? 'true' : 'false');
+    check.setAttribute('aria-label', checkLabel(ad, on));
+    check.title = on ? 'Checked' : 'Mark as checked';
+    check.addEventListener('click', function () {
+      toggleChecked(ad, article, check);
+    });
+
     var download = document.createElement('a');
-    download.className = 'dl';
+    download.className = 'tile-control dl';
     download.href = ad.download || ad.src;
     download.setAttribute(
       'download',
@@ -165,15 +205,8 @@
     download.title = 'Download ' + (ad.title || 'this ad') + ' (MP4)';
     download.innerHTML = DOWNLOAD_ICON;
 
-    var caption = document.createElement('div');
-    caption.className = 'tile-caption';
-    var titleEl = document.createElement('h2');
-    titleEl.className = 'tile-title';
-    titleEl.textContent = ad.title || 'Untitled ad';
-    caption.append(titleEl, makeMeta(ad));
-
-    media.append(video, download);
-    article.append(media, caption);
+    media.append(video, check, download);
+    article.append(media);
     return article;
   }
 
@@ -181,6 +214,21 @@
     io.disconnect();
     grid.replaceChildren();
     tiles.clear();
+
+    var ids = new Set(
+      ads.map(function (ad) {
+        return ad.id;
+      })
+    );
+    var stale = false;
+    Array.from(checked).forEach(function (id) {
+      if (!ids.has(id)) {
+        checked.delete(id);
+        stale = true;
+      }
+    });
+    if (stale) saveChecked();
+    updateCheckedStatus();
 
     if (!ads.length) {
       grid.hidden = true;
@@ -230,6 +278,8 @@
         empty.hidden = true;
         error.hidden = false;
         count.textContent = '';
+        checkedStatus.hidden = true;
+        topbar.classList.remove('has-checks');
       });
   }
 
