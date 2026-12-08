@@ -2,7 +2,7 @@
 
 Every Fantasm video ad on one page, with a download button in the top right of each spot.
 
-Public URL: https://singularitystudiosdev.github.io/tonysite/
+Public URL: https://kiltrokills.github.io/tonysite/
 
 - `index.html`, `styles.css`, `app.js` render the wall and read `ads.json`.
 - `media/` holds the MP4s; `thumbs/` holds the poster frames.
