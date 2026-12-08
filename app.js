@@ -1,7 +1,7 @@
 /* Fantasm ad library: fetch the manifest, build the wall, keep only visible
-   videos decoding. The check mark saves in this browser, keyed by ad id. The
-   only UI motion is a 100ms control transition, switched off under
-   prefers-reduced-motion. */
+   videos decoding. Check marks and the hide-checked filter save in this
+   browser. The only UI motion is a 100ms control transition, switched off
+   under prefers-reduced-motion. */
 (function () {
   'use strict';
 
@@ -13,11 +13,18 @@
   var topbar = document.querySelector('.topbar');
   var checkedStatus = document.getElementById('checked-status');
   var checkedCount = document.getElementById('checked-count');
+  var hideBtn = document.getElementById('hide-checked');
+  var hideLabel = document.getElementById('hide-checked-label');
+  var hideIcon = hideBtn.querySelector('svg');
+  var filteredEmpty = document.getElementById('filtered-empty');
+  var showChecked = document.getElementById('show-checked');
   var pauseBtn = document.getElementById('pause-all');
   var pauseLabel = pauseBtn.querySelector('.pause-label');
   var pauseIcon = pauseBtn.querySelector('svg');
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
   var STORAGE_KEY = 'fantasm-tonysite-checked-v1';
+  var STORAGE_KEY_HIDE = 'fantasm-tonysite-hide-checked-v1';
 
   var DOWNLOAD_ICON =
     '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
@@ -26,6 +33,16 @@
   var CHECK_ICON =
     '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
     '<path d="M20 6 9 17l-5-5"/></svg>';
+
+  var EYE_OFF_PATHS =
+    '<path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/>' +
+    '<path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/>' +
+    '<path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/>' +
+    '<path d="m2 2 20 20"/>';
+
+  var EYE_PATHS =
+    '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/>' +
+    '<circle cx="12" cy="12" r="3"/>';
 
   var PAUSE_PATHS =
     '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>';
@@ -36,6 +53,7 @@
   var ads = [];
   var tiles = new Map();
   var checked = new Set();
+  var hideChecked = false;
 
   try {
     var saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || '[]');
@@ -48,6 +66,12 @@
     // Private mode or a disabled store: checks live for this page load only.
   }
 
+  try {
+    hideChecked = window.localStorage.getItem(STORAGE_KEY_HIDE) === '1';
+  } catch (e) {
+    // Nothing saved; start with every ad visible.
+  }
+
   function saveChecked() {
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(checked)));
@@ -56,11 +80,54 @@
     }
   }
 
+  function saveHideChecked() {
+    try {
+      window.localStorage.setItem(STORAGE_KEY_HIDE, hideChecked ? '1' : '0');
+    } catch (e) {
+      // Nothing to save to.
+    }
+  }
+
   function updateCheckedStatus() {
     var total = checked.size;
     checkedStatus.hidden = total === 0;
     checkedCount.textContent = String(total);
     topbar.classList.toggle('has-checks', total > 0);
+  }
+
+  function updateHideButton() {
+    hideBtn.disabled = checked.size === 0 && !hideChecked;
+    hideBtn.setAttribute('aria-pressed', hideChecked ? 'true' : 'false');
+    hideBtn.setAttribute('aria-label', hideChecked ? 'Show checked ads' : 'Hide checked ads');
+    hideLabel.textContent = hideChecked ? 'Show Checked' : 'Hide Checked';
+    hideIcon.innerHTML = hideChecked ? EYE_PATHS : EYE_OFF_PATHS;
+    hideBtn.title = hideChecked
+      ? 'Show checked ads'
+      : checked.size === 0
+        ? 'No checked ads yet'
+        : 'Hide checked ads';
+  }
+
+  function updateVisibility() {
+    if (!ads.length) {
+      filteredEmpty.hidden = true;
+      return;
+    }
+    var visible = 0;
+    tiles.forEach(function (tile, id) {
+      var hide = hideChecked && checked.has(id);
+      tile.hidden = hide;
+      if (!hide) visible += 1;
+    });
+    filteredEmpty.hidden = !(hideChecked && visible === 0);
+    grid.hidden = visible === 0;
+  }
+
+  function setHideChecked(next) {
+    hideChecked = next;
+    saveHideChecked();
+    updateHideButton();
+    updateVisibility();
   }
 
   function checkLabel(ad, on) {
@@ -143,6 +210,8 @@
     button.setAttribute('aria-label', checkLabel(ad, on));
     button.title = on ? 'Checked' : 'Mark as checked';
     updateCheckedStatus();
+    updateHideButton();
+    updateVisibility();
   }
 
   function make(ad) {
@@ -229,17 +298,20 @@
     });
     if (stale) saveChecked();
     updateCheckedStatus();
+    updateHideButton();
 
     if (!ads.length) {
       grid.hidden = true;
       error.hidden = true;
       empty.hidden = false;
+      filteredEmpty.hidden = true;
       count.textContent = '0 ads';
       return;
     }
 
     empty.hidden = true;
     error.hidden = true;
+    filteredEmpty.hidden = true;
     grid.hidden = false;
     count.textContent = ads.length === 1 ? '1 ad' : ads.length + ' ads';
 
@@ -253,6 +325,7 @@
     tiles.forEach(function (tile) {
       io.observe(tile);
     });
+    updateVisibility();
   }
 
   function load() {
@@ -277,11 +350,21 @@
         tiles.clear();
         empty.hidden = true;
         error.hidden = false;
+        filteredEmpty.hidden = true;
         count.textContent = '';
         checkedStatus.hidden = true;
         topbar.classList.remove('has-checks');
+        hideBtn.disabled = true;
       });
   }
+
+  hideBtn.addEventListener('click', function () {
+    setHideChecked(!hideChecked);
+  });
+
+  showChecked.addEventListener('click', function () {
+    setHideChecked(false);
+  });
 
   pauseBtn.addEventListener('click', function () {
     setPaused(!pausedAll);
@@ -295,6 +378,7 @@
     });
   }
 
+  setHideChecked(hideChecked);
   setPaused(pausedAll);
   load();
 })();

@@ -11,16 +11,27 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="styles.css?v=4" />
-    <script src="app.js?v=4" defer></script>
+    <link rel="stylesheet" href="styles.css?v=5" />
+    <script src="app.js?v=5" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#library">Skip to the ads</a>
 
     <header class="topbar">
-      <a class="brand" href="https://fantasm.chat" aria-label="fantasm.chat">
-        <span class="brand-name">fantasm</span><span class="brand-tld">.chat</span>
-      </a>
+      <div class="topbar-left">
+        <a class="brand" href="https://fantasm.chat" aria-label="fantasm.chat">
+          <span class="brand-name">fantasm</span><span class="brand-tld">.chat</span>
+        </a>
+        <button id="hide-checked" class="hide-checked" type="button" aria-pressed="false" disabled>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49" />
+            <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242" />
+            <path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143" />
+            <path d="m2 2 20 20" />
+          </svg>
+          <span id="hide-checked-label">Hide Checked</span>
+        </button>
+      </div>
       <div class="topbar-actions">
         <span id="checked-status" class="checked-status" hidden aria-live="polite">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -52,6 +63,10 @@
         <p id="error" class="empty" hidden>
           The ads could not load.
           <button id="retry" class="empty-action" type="button">Try again</button>
+        </p>
+        <p id="filtered-empty" class="empty" hidden>
+          Every ad is checked.
+          <button id="show-checked" class="empty-action" type="button">Show checked ads</button>
         </p>
       </section>
     </main>
