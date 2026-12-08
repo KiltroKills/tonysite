@@ -136,12 +136,12 @@
     video.playsInline = true;
     video.preload = 'none';
     video.tabIndex = 0;
-    video.dataset.src = ad.src;
-    video.dataset.title = ad.title;
+    video.dataset.src = ad.src || ad.download;
+    video.dataset.title = ad.title || 'this ad';
     video.setAttribute('muted', '');
     video.setAttribute('playsinline', '');
     video.setAttribute('role', 'button');
-    video.setAttribute('aria-label', 'Play ' + ad.title + ' with sound');
+    video.setAttribute('aria-label', 'Play ' + (ad.title || 'this ad') + ' with sound');
     video.setAttribute('title', 'Play with sound');
     if (ad.poster) video.poster = ad.poster;
     video.addEventListener('click', function () {
@@ -161,16 +161,16 @@
       'download',
       ad.filename || (ad.download || ad.src).split('/').pop()
     );
-    download.setAttribute('aria-label', 'Download ' + ad.title + ' (MP4)');
-    download.title = 'Download ' + ad.title + ' (MP4)';
+    download.setAttribute('aria-label', 'Download ' + (ad.title || 'this ad') + ' (MP4)');
+    download.title = 'Download ' + (ad.title || 'this ad') + ' (MP4)';
     download.innerHTML = DOWNLOAD_ICON;
 
     var caption = document.createElement('div');
     caption.className = 'tile-caption';
-    var title = document.createElement('h2');
-    title.className = 'tile-title';
-    title.textContent = ad.title;
-    caption.append(title, makeMeta(ad));
+    var titleEl = document.createElement('h2');
+    titleEl.className = 'tile-title';
+    titleEl.textContent = ad.title || 'Untitled ad';
+    caption.append(titleEl, makeMeta(ad));
 
     media.append(video, download);
     article.append(media, caption);
