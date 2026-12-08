@@ -1,0 +1,34 @@
+# Fantasm ad library
+
+Every Fantasm video ad on one page, with a download button in the top right of each spot.
+
+Public URL: https://singularitystudiosdev.github.io/tonysite/
+
+- `index.html`, `styles.css`, `app.js` render the wall and read `ads.json`.
+- `media/` holds the MP4s; `thumbs/` holds the poster frames.
+- GitHub Pages publishes `main` on every push.
+
+## Add an ad
+
+Use the skill `/putfantasmadontonysite` with the video attached or its path in the invocation.
+It probes the video, copies it in, extracts a poster, updates `ads.json`, commits, pushes, and
+waits for the Pages build.
+
+The manifest entry shape:
+
+```json
+{
+  "id": "barista",
+  "title": "Your usual",
+  "src": "media/barista.mp4",
+  "poster": "thumbs/barista.jpg",
+  "download": "media/barista.mp4",
+  "filename": "barista.mp4",
+  "width": 1080,
+  "height": 1080,
+  "seconds": 8,
+  "added": "2026-12-07"
+}
+```
+
+Newest first. Paths are relative so the page works under the Pages subpath.
